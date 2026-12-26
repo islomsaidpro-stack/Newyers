@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новый год 2027</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #02040c; font-family: 'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .center { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 3; pointer-events: none; }
+  .title { font-size: 6vh; font-weight: 800; letter-spacing: .5vh; text-shadow: 0 0 3vh rgba(255,190,90,.8), 0 .5vh 2vh rgba(0,0,0,.7); }
+  .sub { margin-top: 1.2vh; font-size: 3vh; color: #ffe2b0; text-shadow: 0 .3vh 1.5vh rgba(0,0,0,.8); }
+  .time { margin-top: 4vh; display: flex; align-items: flex-start; justify-content: center; gap: 2.5vw; font-weight: 800; text-shadow: 0 0 4vh rgba(255,170,70,.55), 0 1vh 3vh rgba(0,0,0,.75); }
+  .part { text-align: center; }
+  .num { font-size: 20vh; line-height: 1; font-variant-numeric: tabular-nums; transition: transform .25s ease, opacity .25s ease; }
+  .num.change { animation: soft .6s ease; }
+  @keyframes soft { 0% { opacity: .35; transform: translateY(-1.5vh); } 100% { opacity: 1; transform: translateY(0); } }
+  .lab { margin-top: 1vh; font-size: 3vh; font-weight: 600; color: #ffd9a0; }
+  .sep { font-size: 20vh; line-height: 1; margin: 0 -1vw; color: #fff; animation: blinkSep 1s steps(1) infinite; }
+  @keyframes blinkSep { 50% { opacity: .25; } }
+  .done { display: none; font-size: 16vh; font-weight: 800; color: #ffd98a; text-shadow: 0 0 5vh rgba(255,190,90,.9); animation: pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+  .fs-btn { position: fixed; top: 3vh; right: 2vw; z-index: 10; padding: 1.6vh 2.4vw; font-size: 3vh; font-family: inherit; font-weight: 600; color: #fff; background: rgba(20,30,70,.55); border: 2px solid rgba(255,255,255,.5); border-radius: 6vh; cursor: pointer; transition: transform .3s, background .3s, box-shadow .3s; }
+  .fs-btn:hover, .fs-btn:focus { outline: none; background: rgba(255,170,70,.45); transform: scale(1.08); box-shadow: 0 0 3vh rgba(255,190,90,.8); }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<button class="fs-btn" id="fs" tabindex="0">⛶ На весь экран</button>
+
+<div class="center">
+  <div class="title" id="title">Новый год</div>
+  <div class="sub" id="sub">Начнётся 01.01.2027 в 00:00 в городе Ташкент</div>
+  <div class="time" id="time">
+    <div class="part"><div class="num" id="d">0</div><div class="lab">Дней</div></div>
+    <div class="sep">:</div>
+    <div class="part"><div class="num" id="h">00</div><div class="lab">Часов</div></div>
+    <div class="sep">:</div>
+    <div class="part"><div class="num" id="m">00</div><div class="lab">Минут</div></div>
+    <div class="sep">:</div>
+    <div class="part"><div class="num" id="s">00</div><div class="lab">Секунд</div></div>
+  </div>
+  <div class="done" id="done">С Новым годом!</div>
+</div>
+
+<script>
+// ---------- Отсчёт: 1 января 2027, 00:00 по Ташкенту (UTC+5) ----------
+const target = new Date('2027-01-01T00:00:00+05:00').getTime();
+let fireworksOn = false;
+const last = {};
+function put(id, text) {
+  if (last[id] === text) return;
+  last[id] = text;
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.classList.remove('change'); void el.offsetWidth; el.classList.add('change');
+}
+function update() {
+  const diff = target - Date.now();
+  if (diff <= 0) {
+    document.getElementById('time').style.display = 'none';
+    document.getElementById('title').style.display = 'none';
+    document.getElementById('sub').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+    fireworksOn = true;
+    return;
+  }
+  const sec = Math.floor(diff / 1000);
+  put('d', String(Math.floor(sec / 86400)));
+  put('h', String(Math.floor((sec % 86400) / 3600)).padStart(2, '0'));
+  put('m', String(Math.floor((sec % 3600) / 60)).padStart(2, '0'));
+  put('s', String(sec % 60).padStart(2, '0'));
+}
+update();
+setInterval(update, 250);
+
+// ---------- Кнопка «На весь экран» / «Свернуть» ----------
+const fsBtn = document.getElementById('fs');
+function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function refreshBtn() { fsBtn.textContent = isFull() ? '✕ Свернуть' : '⛶ На весь экран'; }
+fsBtn.addEventListener('click', () => {
+  if (isFull()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+  else { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+});
+document.addEventListener('fullscreenchange', refreshBtn);
+document.addEventListener('webkitfullscreenchange', refreshBtn);
+refreshBtn();
+
+// ---------- Фон: рисуем на canvas ----------
+const cv = document.getElementById('bg');
+const ctx = cv.getContext('2d');
+let W, H;
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+// Фон: твоё фото с ёлкой
+const bgImg = new Image();
+bgImg.crossOrigin = 'anonymous';
+bgImg.src = 'https://i.postimg.cc/dtBszrqr/IMG-4978.jpg';
+function drawBg() {
+  if (bgImg.complete && bgImg.naturalWidth) {
+    const k = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
+    const w = bgImg.naturalWidth * k, h = bgImg.naturalHeight * k;
+    ctx.drawImage(bgImg, (W - w) / 2, (H - h) / 2, w, h);
+  }
+}
+// Размытые тёплые огоньки (боке)
+const bokeh = Array.from({ length: 38 }, () => ({
+  x: Math.random(), y: Math.random(), r: 0.02 + Math.random() * 0.05,
+  hue: 25 + Math.random() * 30, p: Math.random() * 6.28, sp: 0.2 + Math.random() * 0.5
+}));
+// Звёзды
+const stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.6, r: Math.random() * 1.6 + 0.4, p: Math.random() * 6.28 }));
+// Снег: три слоя глубины
+const flakes = Array.from({ length: 260 }, () => {
+  const z = Math.random();
+  return { x: Math.random() * 2000, y: Math.random() * 1200, z, r: 1 + z * 3.5, v: 0.4 + z * 1.6, p: Math.random() * 6.28 };
+});
+
+// Ёлочная лапа с иголками, шарами и звёздочками
+function branch(x, y, len, angle, flip, t, seed) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle + Math.sin(t * 0.6 + seed) * 0.012);
+  ctx.scale(flip, 1);
+  ctx.strokeStyle = '#3a2412'; ctx.lineWidth = len * 0.012;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+  const n = 48;
+  for (let i = 1; i <= n; i++) {
+    const px = (i / n) * len, size = (1 - i / n * 0.7) * len * 0.14;
+    for (const s of [-1, 1]) {
+      ctx.strokeStyle = i % 3 ? '#14502a' : '#1d6b38';
+      ctx.lineWidth = len * 0.007;
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px + size * 0.5, s * size); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath(); ctx.moveTo(px + size * 0.35, s * size * 0.65); ctx.lineTo(px + size * 0.5, s * size); ctx.stroke();
+    }
+  }
+  // Красные шары
+  for (let i = 0; i < 4; i++) {
+    const px = len * (0.2 + i * 0.2), py = (i % 2 ? 1 : -1) * len * 0.05, r = len * 0.04;
+    const g = ctx.createRadialGradient(px - r * 0.35, py - r * 0.35, r * 0.1, px, py, r);
+    g.addColorStop(0, '#ff9a9a'); g.addColorStop(0.4, '#d3202f'); g.addColorStop(1, '#6e0a14');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.28); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Дед Мороз в санях и олени (рисуем линиями и фигурами)
+function drawSanta(x, y, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  const u = Math.min(W, H) / 1000; ctx.scale(u * 1.5, u * 1.5);
+  // олени
+  for (let i = 0; i < 3; i++) {
+    const dx = 150 + i * 105, bob = Math.sin(t * 6 + i) * 4;
+    ctx.save(); ctx.translate(dx, bob);
+    ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(dx - 105 - 150 + 150 - 30, 8); ctx.lineTo(-52, 8); ctx.stroke();
+    ctx.fillStyle = '#8a5a33';
+    ctx.beginPath(); ctx.ellipse(0, 0, 36, 17, 0, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(36, -16, 11, 9, -0.4, 0, 6.28); ctx.fill();
+    ctx.fillStyle = i === 2 ? '#ff2a2a' : '#222';
+    ctx.shadowColor = '#ff2a2a'; ctx.shadowBlur = i === 2 ? 22 : 0;
+    ctx.beginPath(); ctx.arc(46, -14, i === 2 ? 4.5 : 2.5, 0, 6.28); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#d8c9a0'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(32, -24); ctx.lineTo(28, -42); ctx.lineTo(36, -52); ctx.moveTo(28, -42); ctx.lineTo(18, -48); ctx.stroke();
+    ctx.strokeStyle = '#5e3b1f'; ctx.lineWidth = 4.5;
+    for (let j = 0; j < 4; j++) {
+      const a = Math.sin(t * 8 + j * 1.7 + i) * 0.6, lx = j < 2 ? -22 + j * 8 : 18 + (j - 2) * 8;
+      ctx.save(); ctx.translate(lx, 10); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 26); ctx.stroke(); ctx.restore();
+    }
+    ctx.restore();
+  }
+  // сани
+  ctx.fillStyle = '#b01020';
+  ctx.beginPath(); ctx.moveTo(-60, -8); ctx.lineTo(70, -8); ctx.quadraticCurveTo(76, 18, 56, 24); ctx.lineTo(-52, 24); ctx.quadraticCurveTo(-72, 10, -66, -34); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-60, 34); ctx.lineTo(70, 34); ctx.quadraticCurveTo(95, 34, 90, 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-34, 24); ctx.lineTo(-34, 34); ctx.moveTo(40, 24); ctx.lineTo(40, 34); ctx.stroke();
+  // мешок с подарками
+  ctx.fillStyle = '#8b5a2b'; ctx.beginPath(); ctx.ellipse(-36, -22, 28, 30, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#3fb8ff'; ctx.fillRect(-14, -32, 20, 20);
+  ctx.fillStyle = '#6bd95a'; ctx.fillRect(8, -26, 18, 18);
+  // Дед Мороз
+  ctx.fillStyle = '#d81b2c'; ctx.beginPath(); ctx.ellipse(22, -22, 24, 26, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.fillRect(0, -18, 44, 6);
+  ctx.fillStyle = '#ffd9b5'; ctx.beginPath(); ctx.arc(22, -58, 14, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(24, -48, 13, 15, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#d81b2c'; ctx.beginPath(); ctx.moveTo(8, -64); ctx.lineTo(38, -64); ctx.lineTo(30, -96); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillRect(7, -68, 33, 7); ctx.beginPath(); ctx.arc(30, -98, 5, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(18, -60, 1.8, 0, 6.28); ctx.arc(28, -60, 1.8, 0, 6.28); ctx.fill();
+  // машущая рука
+  ctx.save(); ctx.translate(40, -30); ctx.rotate(-0.9 + Math.sin(t * 5) * 0.5);
+  ctx.fillStyle = '#d81b2c'; ctx.fillRect(0, -5, 26, 10);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(28, 0, 6, 0, 6.28); ctx.fill(); ctx.restore();
+  ctx.restore();
+}
+
+// Золотой след и салют
+const trail = [];
+const sparks = [];
+function burst() {
+  const cx = W * (0.15 + Math.random() * 0.7), cy = H * (0.1 + Math.random() * 0.4), hue = Math.random() * 360;
+  for (let i = 0; i < 110; i++) {
+    const a = Math.random() * 6.28, s = Math.random() * 6 + 1.5;
+    sparks.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, hue });
+  }
+}
+
+const t0 = performance.now();
+function frame() {
+  const t = (performance.now() - t0) / 1000;
+  // небо
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#02040c'); sky.addColorStop(0.55, '#070d24'); sky.addColorStop(1, '#140f1e');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  drawBg();
+  // тёплое свечение внизу
+  const glow = ctx.createRadialGradient(W * 0.5, H * 1.05, 10, W * 0.5, H * 1.05, H * 0.9);
+  glow.addColorStop(0, 'rgba(255,150,60,.22)'); glow.addColorStop(1, 'rgba(255,170,80,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  // затемнение фото, чтобы цифры хорошо читались
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+  // боке
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of bokeh) {
+    const a = 0.06 + 0.1 * (0.5 + 0.5 * Math.sin(t * b.sp + b.p));
+    const x = b.x * W + Math.sin(t * 0.2 + b.p) * 12, y = b.y * H + Math.cos(t * 0.15 + b.p) * 10, r = b.r * H;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'hsla(' + b.hue + ',100%,65%,' + a + ')'); g.addColorStop(1, 'hsla(' + b.hue + ',100%,60%,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // Дед Мороз: летит слева направо
+  const span = W + 1100 * (Math.min(W, H) / 1000) * 1.5;
+  const sx = ((t * W * 0.06) % span) - 700 * (Math.min(W, H) / 1000) * 1.5;
+  const sy = H * 0.2 + Math.sin(t * 1.2) * H * 0.02;
+  trail.push({ x: sx + 10, y: sy + 10 + (Math.random() - .5) * 20, life: 1 });
+  if (trail.length > 160) trail.shift();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of trail) {
+    p.life *= 0.97; p.y += 0.2;
+    ctx.fillStyle = 'rgba(255,215,130,' + (p.life * 0.8) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2 + p.life * 3, 0, 6.28); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(-1, 1); drawSanta(-0, 0, t); ctx.restore();
+  // тёмная подложка под цифры, чтобы читались
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, H * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,.5)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  // снег
+  ctx.fillStyle = '#fff';
+  for (const f of flakes) {
+    f.y += f.v; f.p += 0.012; f.x += Math.sin(f.p) * 0.6 * (0.4 + f.z);
+    if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+    ctx.globalAlpha = 0.45 + f.z * 0.5;
+    ctx.beginPath(); ctx.arc(f.x % W, f.y, f.r, 0, 6.28); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // салют после полуночи
+  if (fireworksOn && Math.random() < 0.05) burst();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.99; p.life -= 0.013;
+    ctx.fillStyle = 'hsla(' + p.hue + ',100%,60%,' + Math.max(p.life, 0) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, 6.28); ctx.fill();
+    if (p.life <= 0) sparks.splice(i, 1);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
